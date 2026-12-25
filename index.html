@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz révisions M2</title>
+<meta name="claude:search" content="Application de quiz de révision pour mobile, sur un fond de cahier quadrillé. On choisit un module (Big Data, Text Mining, Tech Web), puis on répond à des QCM, des vrai/faux et des questions ouvertes, avec une explication après chaque réponse. Les questions déjà réussies passent après les nouvelles et les ratées reviennent. Ressemble à des flashcards ou à un quiz d'examen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdfcf7,#14171f);--grid:light-dark(#dfe8f3,#232938);--ink:light-dark(#1f2a44,#e8ecf4);--soft:light-dark(#6b7280,#9aa3b2);--red:light-dark(#c0392b,#ff7a6b);--blue:light-dark(#0f3d7a,#8fb4ff);--hl:light-dark(#ffe86b,#5c4f00);--ok:light-dark(#d6f5dc,#173d22);--ko:light-dark(#ffd9df,#4a1d24);--card:light-dark(#ffffff,#1c2130)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 Kalam,"Comic Sans MS",cursive;overflow-x:clip;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;min-height:100vh}
+h1,h2,.hand{font-family:Caveat,cursive;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px 16px 4px;max-width:640px;margin:0 auto;border-left:3px solid var(--red);margin-left:max(12px,calc(50% - 320px))}
+header h1{font-size:44px;margin:0;display:inline;background:linear-gradient(transparent 58%,var(--hl) 58%)}
+header p{margin:4px 0 0;color:var(--soft);font-size:15px}
+main{max-width:640px;margin:0 auto;padding:8px 16px 40px}
+.mods{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.mods button{border:2px solid var(--ink);background:var(--card);border-radius:12px 6px 14px 8px;padding:8px 14px;min-height:44px;font-weight:700}
+.mods button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-bottom:10px}
+.stats b{color:var(--ink);font-size:17px}
+.bar{height:10px;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin-bottom:14px;background:var(--card)}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .4s}
+</style>
+<header>
+<h1>Quiz révisions</h1>
+<p>M2 WIC · réponds, comprends, recommence — les nouvelles questions passent en premier</p>
+</header>
+<main>
+<div class="mods" id="mods" role="group" aria-label="Module"></div>
+<div class="stats" id="stats"></div>
+<div class="bar"><i id="bar"></i></div>
+
+<style>
+.card{background:var(--card);border:2px solid var(--ink);border-radius:16px 8px 18px 10px;padding:16px 16px 18px;box-shadow:4px 5px 0 var(--grid);position:relative}
+.tag{display:inline-block;font-size:13px;color:var(--soft);border:1.5px dashed var(--soft);border-radius:8px;padding:0 8px;margin:0 6px 6px 0}
+.tag.new{color:var(--red);border-color:var(--red)}
+.q{font-size:20px;margin:6px 0 12px;line-height:1.35}
+.opts{display:grid;gap:9px}
+.opts button{text-align:left;background:var(--bg);border:2px solid var(--ink);border-radius:10px 6px 12px 7px;padding:10px 12px;min-height:48px;line-height:1.3}
+.opts button.good{background:var(--ok);border-color:#1f9d55}
+.opts button.bad{background:var(--ko);border-color:var(--red)}
+.opts button:disabled{cursor:default}
+.ans{display:none;margin-top:14px;padding:10px 12px;border-left:4px solid var(--blue);background:var(--bg);border-radius:4px}
+.ans.on{display:block}
+.ans .v{font-family:Caveat,cursive;font-size:26px;font-weight:700}
+.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{border:2px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:12px 6px 14px 8px;padding:10px 18px;min-height:48px;font-weight:700;flex:1}
+.btn.alt{background:var(--card);color:var(--ink)}
+.btn.ok{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.btn.ko{background:var(--red);border-color:var(--red);color:#fff}
+.done{text-align:center;padding:24px 8px}
+.done h2{font-size:36px;margin:0 0 8px}
+.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;font-size:14px;color:var(--soft)}
+.foot button{background:none;border:0;text-decoration:underline;color:var(--soft);min-height:44px}
+</style>
+<section class="card" id="card" aria-live="polite"></section>
+<div class="foot"><span id="info"></span><button id="reset">Remettre ce module à zéro</button></div>
+</main>
+
+<script>
+{
+// ---------- BANQUE DE QUESTIONS ----------
+// t: "mcq" (o = options, a = index), "tf" (a = true/false), "open" (a = réponse modèle)
+// ids stables : ne jamais renuméroter, seulement ajouter à la fin
+const Q=[
+// ===== BIG DATA — intro =====
+{id:"bd1",m:"bd",c:"Introduction",t:"open",q:"Donne la règle des 3V du Big Data, avec une définition pour chacun.",a:"Volume : quantité énorme de données. Vélocité : vitesse de génération et d'analyse (bourse, streaming). Variété : multiplicité des formats et des sources (texte, image, capteurs)."},
+{id:"bd2",m:"bd",c:"Introduction",t:"mcq",q:"Les transactions boursières illustrent surtout quel V ?",o:["Volume","Vélocité","Variété","Véracité"],a:1,e:"La bourse, c'est la vitesse : les données changent chaque milliseconde."},
+{id:"bd3",m:"bd",c:"Introduction",t:"mcq",q:"Des capteurs mal calibrés posent un problème de…",o:["Vélocité","Valeur","Véracité","Variété"],a:2,e:"Véracité = fiabilité des données (vé-RA-cité = vRAi)."},
+{id:"bd4",m:"bd",c:"Introduction",t:"tf",q:"Le Big Data a remplacé les Data Warehouses, qui ne sont plus utilisés.",a:false,e:"Le Big Data étend (complète) le DW, il ne le remplace pas."},
+{id:"bd5",m:"bd",c:"Introduction",t:"tf",q:"La véracité concerne uniquement la vitesse de collecte des données.",a:false,e:"Piège 2024-25 : la vitesse = vélocité. La véracité = la fiabilité."},
+{id:"bd6",m:"bd",c:"Introduction",t:"tf",q:"Le Big Data désigne des données volumineuses, variées et rapides à générer, nécessitant des outils spécifiques.",a:true,e:"C'est la définition des 3V."},
+{id:"bd7",m:"bd",c:"Introduction",t:"tf",q:"Le Big Data se réfère uniquement à des données trop volumineuses pour un disque dur, sans tenir compte de leur qualité.",a:false,e:"« uniquement » = piège. Il y a aussi la véracité (qualité) et la valeur."},
+{id:"bd8",m:"bd",c:"Introduction",t:"open",q:"Donne deux différences entre un Data Warehouse et le Big Data.",a:"DW : données structurées, architecture centralisée, batch SQL, décisionnel interne. Big Data : tous types de données, architecture distribuée, batch + flux, décisionnel global et prédictif."},
+{id:"bd9",m:"bd",c:"Introduction",t:"open",q:"Que signifient les 2 V ajoutés pour passer aux 5V ?",a:"Véracité : fiabilité, précision des données. Valeur : capacité à produire un impact concret (décision, prévision)."},
+{id:"bd10",m:"bd",c:"Introduction",t:"mcq",q:"Dans quel ordre croissant sont ces unités ?",o:["Po → Eo → Zo → To","To → Po → Eo → Zo","Eo → To → Po → Zo","To → Eo → Po → Zo"],a:1,e:"Ko → Mo → Go → To → Po → Eo → Zo → Yo (×1024 à chaque fois)."},
+// NoSQL / CAP
+{id:"bd11",m:"bd",c:"NoSQL & CAP",t:"mcq",q:"Que signifie NoSQL ?",o:["No SQL","Not only SQL","New SQL","Network SQL"],a:1,e:"Not only SQL — tombé en 2023-24."},
+{id:"bd12",m:"bd",c:"NoSQL & CAP",t:"open",q:"Cite les 4 types de bases NoSQL avec un exemple chacun.",a:"Clé-valeur (Redis), document (MongoDB), colonnes (Cassandra, HBase), graphe (Neo4j)."},
+{id:"bd13",m:"bd",c:"NoSQL & CAP",t:"mcq",q:"MongoDB est une base NoSQL orientée…",o:["Clé-valeur","Graphe","Document","Colonnes"],a:2,e:"MongoDB stocke des documents JSON."},
+{id:"bd14",m:"bd",c:"NoSQL & CAP",t:"mcq",q:"Neo4j est une base NoSQL orientée…",o:["Graphe","Document","Colonnes","Clé-valeur"],a:0,e:"Neo4j = nœuds + relations."},
+{id:"bd15",m:"bd",c:"NoSQL & CAP",t:"tf",q:"Selon le théorème CAP, un système distribué peut garantir C, A et P en même temps lors d'une coupure réseau.",a:false,e:"En cas de partition, il faut choisir entre cohérence (C) et disponibilité (A)."},
+{id:"bd16",m:"bd",c:"NoSQL & CAP",t:"mcq",q:"Un système de paiement bancaire choisira plutôt…",o:["AP","CP","CA sans P","Aucun"],a:1,e:"Un solde faux est inacceptable → cohérence d'abord (CP)."},
+{id:"bd17",m:"bd",c:"NoSQL & CAP",t:"mcq",q:"Un fil d'actualité Facebook choisira plutôt…",o:["CP","AP"],a:1,e:"Il doit toujours s'afficher, quelques secondes de retard ne gênent pas → AP."},
+{id:"bd18",m:"bd",c:"NoSQL & CAP",t:"tf",q:"Une transaction est un ensemble d'opérations CRUD dans une base NoSQL pour assurer la cohérence.",a:false,e:"Grille 2024-25 : FAUX. Les transactions ACID sont la marque des bases relationnelles."},
+{id:"bd19",m:"bd",c:"NoSQL & CAP",t:"open",q:"Que signifient les lettres ACID ?",a:"Atomicité (tout ou rien), Cohérence (état valide → état valide), Isolation (comme si seule), Durabilité (confirmée = gardée même après une panne)."},
+{id:"bd20",m:"bd",c:"NoSQL & CAP",t:"tf",q:"Dans le modèle relationnel, la consistance (cohérence) veut dire qu'une fois la transaction validée, les changements sont persistants.",a:false,e:"Ça, c'est la Durabilité. Le prof échange exprès les définitions d'ACID."},
+{id:"bd21",m:"bd",c:"NoSQL & CAP",t:"tf",q:"L'atomicité garantit que la base passe d'un état valide à un autre état valide.",a:false,e:"Ça, c'est la Cohérence. Atomicité = tout ou rien."},
+{id:"bd22",m:"bd",c:"NoSQL & CAP",t:"tf",q:"Il suffit de satisfaire 3 propriétés ACID sur 4 pour avoir une base relationnelle cohérente.",a:false,e:"Il faut les 4."},
+// Hadoop / HDFS
+{id:"bd23",m:"bd",c:"Hadoop & HDFS",t:"mcq",q:"Quelle est la taille par défaut d'un bloc HDFS ?",o:["64 Mo","128 Mo","256 Mo","1 Go"],a:1,e:"128 Mo."},
+{id:"bd24",m:"bd",c:"Hadoop & HDFS",t:"mcq",q:"Quel est le facteur de réplication par défaut dans HDFS ?",o:["1","2","3","5"],a:2,e:"Chaque bloc est copié sur 3 nœuds → tolérance aux pannes."},
+{id:"bd25",m:"bd",c:"Hadoop & HDFS",t:"tf",q:"Le NameNode stocke physiquement les blocs de données.",a:false,e:"Ce sont les DataNodes. Le NameNode garde les métadonnées."},
+{id:"bd26",m:"bd",c:"Hadoop & HDFS",t:"tf",q:"Le NameNode est un modèle d'analyse qui traite les données en parallèle sur les DataNodes.",a:false,e:"Ça, c'est MapReduce. Piège 2024-25 : rôles inversés."},
+{id:"bd27",m:"bd",c:"Hadoop & HDFS",t:"tf",q:"MapReduce est un serveur qui gère l'espace de noms du système de fichiers.",a:false,e:"Ça, c'est le NameNode."},
+{id:"bd28",m:"bd",c:"Hadoop & HDFS",t:"open",q:"Rôle du NameNode, du Secondary NameNode et des DataNodes ?",a:"NameNode : métadonnées (noms des fichiers, blocs, emplacement) = annuaire. Secondary NameNode : sauvegarde régulière de l'annuaire (secours). DataNodes : stockent physiquement les blocs, créent, suppriment, répliquent sur ordre du NN."},
+{id:"bd29",m:"bd",c:"Hadoop & HDFS",t:"open",q:"Fichier de 300 Mo, blocs de 128 Mo, réplication 3 : nombre de blocs, tailles, espace disque ?",a:"3 blocs : 128 + 128 + 44 Mo. Disque : 300 × 3 = 900 Mo."},
+{id:"bd30",m:"bd",c:"Hadoop & HDFS",t:"open",q:"Fichier de 700 Mo, blocs de 128 Mo, réplication 3 : nombre de blocs, dernier bloc, espace disque ?",a:"6 blocs (5 × 128 = 640 + 60 Mo). Disque : 700 × 3 = 2100 Mo."},
+{id:"bd31",m:"bd",c:"Hadoop & HDFS",t:"mcq",q:"Fichier de 1 Go (1024 Mo), blocs de 128 Mo, réplication 3. Combien de copies de blocs en tout ?",o:["8","16","24","32"],a:2,e:"8 blocs × 3 copies = 24."},
+{id:"bd32",m:"bd",c:"Hadoop & HDFS",t:"open",q:"Un DataNode tombe en panne : perd-on des données ? Pourquoi ?",a:"Non, grâce à la réplication : chaque bloc existe en 3 copies sur des DataNodes différents. Le NameNode refait une 3e copie ailleurs (tolérance aux pannes)."},
+{id:"bd33",m:"bd",c:"Hadoop & HDFS",t:"open",q:"Donne les étapes d'écriture d'un fichier dans HDFS par un client.",a:"1 le client demande au NN de créer le fichier · 2 découpe en blocs · 3 le NN donne 3 DataNodes par bloc · 4 écriture sur DN1 puis pipeline DN1→DN2→DN3 · 5 accusés (ACK) · 6 fermeture, le NN enregistre les métadonnées."},
+{id:"bd34",m:"bd",c:"Hadoop & HDFS",t:"tf",q:"HDFS peut s'exécuter sur du matériel standard (serveurs ordinaires).",a:true,e:"Vrai (grille 2024-25)."},
+{id:"bd35",m:"bd",c:"Hadoop & HDFS",t:"mcq",q:"Hadoop a été créé en 2006 par…",o:["Google","Doug Cutting (Yahoo)","Facebook","Apache Spark"],a:1,e:"Google a publié GFS (2003) et MapReduce (2004), Doug Cutting a créé Hadoop."},
+{id:"bd36",m:"bd",c:"Hadoop & HDFS",t:"mcq",q:"YARN est apparu avec…",o:["Hadoop 1","Hadoop 2","Hadoop 3","Spark"],a:1,e:"Hadoop 2 (2013) = YARN."},
+// MapReduce / Spark / écosystème
+{id:"bd37",m:"bd",c:"MapReduce & Spark",t:"open",q:"Fais le WordCount de « big data big cloud » (Map, Shuffle, Reduce).",a:"Map : (big,1)(data,1)(big,1)(cloud,1). Shuffle : big[1,1] data[1] cloud[1]. Reduce : big→2, data→1, cloud→1."},
+{id:"bd38",m:"bd",c:"MapReduce & Spark",t:"mcq",q:"Quelle étape regroupe les paires par clé ?",o:["Map","Shuffle","Reduce","Split"],a:1,e:"Shuffle & Sort."},
+{id:"bd39",m:"bd",c:"MapReduce & Spark",t:"tf",q:"Spark est plus rapide que MapReduce parce qu'il utilise plus de serveurs.",a:false,e:"Parce qu'il garde les données en mémoire (RAM) au lieu de les écrire sur le disque entre les étapes."},
+{id:"bd40",m:"bd",c:"MapReduce & Spark",t:"tf",q:"MapReduce est adapté au traitement en temps réel.",a:false,e:"MapReduce = batch, lent pour le temps réel."},
+{id:"bd41",m:"bd",c:"MapReduce & Spark",t:"mcq",q:"Spark peut être jusqu'à … fois plus rapide que MapReduce.",o:["2","5","100","1000"],a:2,e:"10 à 100× (calculs itératifs)."},
+{id:"bd42",m:"bd",c:"MapReduce & Spark",t:"mcq",q:"Quel outil répartit le CPU et la mémoire entre les applications du cluster ?",o:["HDFS","YARN","Hive","Sqoop"],a:1,e:"YARN : ResourceManager + NodeManager."},
+{id:"bd43",m:"bd",c:"MapReduce & Spark",t:"mcq",q:"Quel outil permet des requêtes SQL sur Hadoop ?",o:["Pig","Hive","Flume","ZooKeeper"],a:1,e:"Hive (HiveQL), créé par Facebook."},
+{id:"bd44",m:"bd",c:"MapReduce & Spark",t:"mcq",q:"Pig a été créé par…",o:["Facebook","Google","Yahoo","Apache"],a:2,e:"Pig = Yahoo · Hive = Facebook."},
+{id:"bd45",m:"bd",c:"MapReduce & Spark",t:"mcq",q:"Quel outil importe une table MySQL dans HDFS ?",o:["Flume","Sqoop","Oozie","Ambari"],a:1,e:"Sqoop = SGBD ↔ Hadoop. Flume = logs en continu."},
+{id:"bd46",m:"bd",c:"MapReduce & Spark",t:"open",q:"Différence entre HBase et Hive ?",a:"HBase sert à stocker (base NoSQL colonnes, retrouve une ligne très vite par sa clé). Hive sert à analyser (requêtes SQL sur de gros volumes)."},
+// DW
+{id:"bd47",m:"bd",c:"Entrepôt de données",t:"open",q:"Donne la définition du DW selon Inmon.",a:"Collection de données orientées sujet, intégrées, non volatiles et historisées, organisées pour le support du processus d'aide à la décision."},
+{id:"bd48",m:"bd",c:"Entrepôt de données",t:"mcq",q:"« Un seul format de date pour toutes les sources » correspond à quelle caractéristique d'Inmon ?",o:["Orientée sujet","Intégrée","Non volatile","Historisée"],a:1,e:"Intégrée = sources hétérogènes homogénéisées."},
+{id:"bd49",m:"bd",c:"Entrepôt de données",t:"mcq",q:"« Les données ne changent pas et ne disparaissent pas (lecture seule) » correspond à…",o:["Intégrée","Historisée","Non volatile","Orientée sujet"],a:2,e:"Non volatile : rien ne s'envole."},
+{id:"bd50",m:"bd",c:"Entrepôt de données",t:"open",q:"Donne les 2 raisons de ne pas faire l'analyse directement sur les bases OLTP.",a:"Pas d'historique (les mises à jour écrasent les anciennes valeurs) et problèmes de performances (beaucoup de lignes + verrous multi-utilisateurs)."},
+{id:"bd51",m:"bd",c:"Entrepôt de données",t:"open",q:"Qu'est-ce qu'un Data Mart ?",a:"Un sous-ensemble du DW destiné à un département précis de l'entreprise (point de vue métier)."},
+{id:"bd52",m:"bd",c:"Entrepôt de données",t:"open",q:"Que contient une table des faits ? Et une table de dimension ?",a:"Table des faits : les mesures + les clés étrangères vers les dimensions (très volumineuse). Dimension : clé primaire + attributs descriptifs organisés en hiérarchies."},
+{id:"bd53",m:"bd",c:"Entrepôt de données",t:"tf",q:"Dans un DW, un fait stocke des données qualitatives et une dimension contient les mesures quantitatives.",a:false,e:"C'est l'inverse : les mesures (quantitatives) sont dans la table des faits."},
+{id:"bd54",m:"bd",c:"Entrepôt de données",t:"mcq",q:"Un schéma avec au moins deux tables de faits s'appelle…",o:["Étoile","Flocon","Constellation","Cube"],a:2,e:"Constellation (galaxy)."},
+{id:"bd55",m:"bd",c:"Entrepôt de données",t:"open",q:"Différence entre un schéma en étoile et un schéma en flocon ?",a:"Étoile : table de faits au centre reliée directement à toutes les dimensions. Flocon : raffinement de l'étoile où les dimensions sont normalisées (découpées selon leur hiérarchie)."},
+{id:"bd56",m:"bd",c:"Entrepôt de données",t:"open",q:"Pharmacie : boîtes vendues et CA par médicament, par pharmacie et par jour. Fait, mesures, dimensions ?",a:"Fait : ventes. Mesures : nombre de boîtes, chiffre d'affaires. Dimensions : Médicament, Pharmacie, Temps."},
+{id:"bd57",m:"bd",c:"Entrepôt de données",t:"mcq",q:"Quelle est la hiérarchie classique de la dimension Temps ?",o:["Jour → Semaine → Mois","Jour → Mois → Trimestre → Année","Mois → Jour → Année","Année → Jour"],a:1,e:"Jour → Mois → Trimestre → Année (la semaine ne rentre pas dans un mois)."},
+{id:"bd58",m:"bd",c:"Entrepôt de données",t:"tf",q:"OLAP est une technologie utilisée pour concevoir un entrepôt sous forme d'étoile ou de flocon.",a:false,e:"OLAP sert à analyser le cube, pas à concevoir le schéma."},
+{id:"bd59",m:"bd",c:"Entrepôt de données",t:"tf",q:"Un entrepôt analyse des données brutes d'une seule source, sans transformation ni intégration.",a:false,e:"Le DW intègre plusieurs sources après transformation (ETL)."},
+{id:"bd60",m:"bd",c:"Entrepôt de données",t:"open",q:"Que veut dire « granularité » d'un fait ?",a:"Le niveau de détail du fait, par exemple 1 jour × 1 magasin × 1 produit."},
+// ETL
+{id:"bd61",m:"bd",c:"ETL",t:"open",q:"Que signifie ETL ? Donne un exemple de ce qu'on fait à l'étape T.",a:"Extraction, Transformation, Load (chargement). T : nettoyer et unifier (format des dates, M/F/1/2 → une valeur, supprimer les doublons)."},
+{id:"bd62",m:"bd",c:"ETL",t:"open",q:"Donne un outil Oracle pour chaque étape de l'ETL.",a:"Extraction : spool, dblink (ou SQL*Loader selon le corrigé). Transformation : fonctions SQL (DECODE). Chargement : SQL*Loader, dblink, CREATE TABLE AS SELECT."},
+{id:"bd63",m:"bd",c:"ETL",t:"mcq",q:"Supprimer les doublons d'un même client, c'est quelle étape ?",o:["Extraction","Transformation","Chargement"],a:1,e:"Déduplication = transformation."},
+{id:"bd64",m:"bd",c:"ETL",t:"open",q:"Extraction complète vs incrémentale ?",a:"Complète : toutes les données (chargement initial, rafraîchissement complet, coûteux). Incrémentale : seulement ce qui a changé depuis la dernière extraction."},
+// OLAP
+{id:"bd65",m:"bd",c:"OLAP",t:"mcq",q:"Passer des ventes par mois aux ventes par année, c'est un…",o:["Drill-down","Roll-up","Slice","Pivot"],a:1,e:"Je regroupe → roll-up."},
+{id:"bd66",m:"bd",c:"OLAP",t:"mcq",q:"Passer de l'année aux semestres, c'est un…",o:["Roll-up","Dice","Drill-down","Switch"],a:2,e:"Je détaille → drill-down."},
+{id:"bd67",m:"bd",c:"OLAP",t:"mcq",q:"« Seulement l'année 2023 », c'est un…",o:["Slice","Dice","Roll-up","Nest"],a:0,e:"1 filtre sur 1 dimension = slice."},
+{id:"bd68",m:"bd",c:"OLAP",t:"mcq",q:"« Appartement 1 ET eau ET 2023 », c'est un…",o:["Slice","Dice","Push","Split"],a:1,e:"Plusieurs filtres = dice."},
+{id:"bd69",m:"bd",c:"OLAP",t:"mcq",q:"Mettre les années en colonnes au lieu des produits, sans changer les chiffres, c'est un…",o:["Pivot / rotation","Roll-up","Dice","Drill-down"],a:0,e:"Restructuration : on tourne le cube."},
+{id:"bd70",m:"bd",c:"OLAP",t:"mcq",q:"Faire un tableau séparé pour chaque appartement, c'est un…",o:["Nest","Split","Push","Switch"],a:1,e:"Split = plusieurs tableaux. Nest = un seul tableau imbriqué."},
+{id:"bd71",m:"bd",c:"OLAP",t:"mcq",q:"Écrire le nom de l'appartement dans la case, à côté du chiffre, c'est un…",o:["Push","Nest","Switch","Slice"],a:0,e:"Push = la dimension entre dans les cellules."},
+{id:"bd72",m:"bd",c:"OLAP",t:"mcq",q:"Échanger l'ordre de deux membres (Nord ↔ Sud), c'est un…",o:["Pivot","Switch","Split","Dice"],a:1,e:"Switch = permutation des membres."},
+{id:"bd73",m:"bd",c:"OLAP",t:"open",q:"Quelles sont les 3 catégories d'opérations OLAP ?",a:"Granularité (roll-up, drill-down), ensembliste (slice, dice), restructuration (pivot, switch, split, nest, push)."},
+{id:"bd74",m:"bd",c:"OLAP",t:"tf",q:"Un cube à 4 dimensions peut être dessiné et rempli facilement.",a:false,e:"Piège 2024-25 : 4 dimensions = 4 axes, impossible à dessiner."},
+// SQL
+{id:"bd75",m:"bd",c:"SQL OLAP",t:"mcq",q:"Combien de SELECT faut-il pour réécrire ROLLUP(a, b, c) sans ROLLUP ?",o:["3","4","6","8"],a:1,e:"n + 1 = 4."},
+{id:"bd76",m:"bd",c:"SQL OLAP",t:"mcq",q:"Combien de SELECT pour réécrire CUBE(a, b, c) sans CUBE ?",o:["4","6","8","9"],a:2,e:"2ⁿ = 8."},
+{id:"bd77",m:"bd",c:"SQL OLAP",t:"mcq",q:"ROLLUP(a, b) produit les regroupements…",o:["(a,b) (a) ()","(a,b) (a) (b) ()","(a) (b)","(a,b) seulement"],a:0,e:"On enlève les colonnes de droite à gauche."},
+{id:"bd78",m:"bd",c:"SQL OLAP",t:"mcq",q:"Quel regroupement CUBE(a, b) ajoute par rapport à ROLLUP(a, b) ?",o:["()","(a)","(b)","(a,b)"],a:2,e:"(b) tout seul, par exemple les totaux par ville."},
+{id:"bd79",m:"bd",c:"SQL OLAP",t:"open",q:"Pourquoi ROLLUP est-il meilleur que plusieurs SELECT avec UNION ALL ?",a:"Syntaxe plus simple et surtout la table n'est lue qu'une seule fois (chaque SELECT de l'UNION relit la table)."},
+{id:"bd80",m:"bd",c:"SQL OLAP",t:"mcq",q:"Dans un résultat ROLLUP, que signifie NULL dans une colonne ?",o:["Une erreur","Une valeur manquante","Toutes les valeurs (sous-total)","Zéro"],a:2,e:"NULL = toutes les valeurs → ligne de sous-total ou de total."},
+{id:"bd81",m:"bd",c:"SQL OLAP",t:"tf",q:"Avec ROLLUP(state, city), le total général (NULL, NULL) apparaît après chaque state.",a:false,e:"Une seule fois, à la fin. Après chaque state, on a le sous-total (state, NULL)."},
+{id:"bd82",m:"bd",c:"SQL OLAP",t:"mcq",q:"Quelle commande permet de choisir soi-même les combinaisons de regroupement ?",o:["ROLLUP","CUBE","GROUPING SETS","GROUP BY"],a:2,e:"GROUPING SETS((a,b),(a),())."},
+
+{id:"bd83",m:"bd",c:"Hadoop v1",t:"mcq",q:"Dans Hadoop v1, quel démon est le maître du traitement MapReduce ?",o:["NameNode","JobTracker","TaskTracker","DataNode"],a:1,e:"JobTracker = maître du traitement · NameNode = maître du stockage."},
+{id:"bd84",m:"bd",c:"Hadoop v1",t:"open",q:"Rôles du JobTracker et du TaskTracker ?",a:"JobTracker (1 seul, nœud maître) : reçoit le job, le découpe en tâches Map/Reduce, les distribue, surveille et réaffecte en cas de panne. TaskTracker (1 par esclave) : exécute les tâches et envoie des heartbeats."},
+{id:"bd85",m:"bd",c:"Hadoop v1",t:"open",q:"Que donne le client au JobTracker quand il soumet un job ?",a:"Le programme (.jar), les données d'entrée, le répertoire de sortie."},
+{id:"bd86",m:"bd",c:"Hadoop v1",t:"mcq",q:"Un TaskTracker n'envoie plus de heartbeat. Le JobTracker…",o:["arrête le cluster","attend indéfiniment","le considère en panne et confie la tâche à un autre TaskTracker (même rack de préférence)","supprime les données"],a:2,e:"Tolérance aux pannes."},
+{id:"bd87",m:"bd",c:"Hadoop v1",t:"open",q:"Pourquoi met-on un DataNode et un TaskTracker sur chaque nœud esclave ?",a:"Localité des données : le calcul se fait là où sont stockés les blocs, sans les transférer sur le réseau."},
+{id:"bd88",m:"bd",c:"Hadoop v1",t:"tf",q:"Dans le cours, la taille de bloc HDFS par défaut est 64 Mo (Hadoop v1).",a:true,e:"128 Mo en Hadoop 2/3. À l'examen : prendre la taille donnée dans l'énoncé."},
+{id:"bd89",m:"bd",c:"Hadoop v1",t:"mcq",q:"Commande pour copier un fichier local vers HDFS :",o:["hdfs dfs -get","hdfs dfs -put","hdfs dfs -cat","hdfs dfs -ls"],a:1,e:"-put = poser dans HDFS · -get = récupérer."},
+{id:"bd90",m:"bd",c:"MapReduce",t:"mcq",q:"Où est écrite la sortie de Map ?",o:["HDFS","disque local","RAM du client","NameNode"],a:1,e:"Résultat intermédiaire, temporaire. La sortie de Reduce va dans HDFS."},
+{id:"bd91",m:"bd",c:"MapReduce",t:"open",q:"Pourquoi un Combiner ne convient pas pour une moyenne ?",a:"La moyenne n'est pas associative : la moyenne des moyennes partielles ≠ moyenne globale (ex. moy(15, 30) = 22,5 ≠ 20). Solution : le Combiner envoie (somme, nombre)."},
+{id:"bd92",m:"bd",c:"MapReduce",t:"mcq",q:"Le Combiner sert à…",o:["choisir le Reducer","réduire les données transférées sur le réseau","trier les clés","stocker dans HDFS"],a:1,e:"Mini-Reduce local sur la sortie de chaque Map."},
+{id:"bd93",m:"bd",c:"MapReduce",t:"mcq",q:"Par défaut, le Partitioner envoie une clé au Reducer…",o:["au hasard","hash(clé) modulo nombre de reducers","le plus proche","le premier libre"],a:1,e:"Partitionnement par hachage."},
+{id:"bd94",m:"bd",c:"MapReduce",t:"mcq",q:"Le nombre de Mappers est…",o:["choisi par le développeur","un par split","toujours 1","égal au nombre de Reducers"],a:1,e:"Le nombre de Reducers, lui, est choisi par le développeur."},
+{id:"bd95",m:"bd",c:"MapReduce",t:"open",q:"Fais le WordCount de « big data big cloud data big ».",a:"Map : (big,1)(data,1)(big,1)(cloud,1)(data,1)(big,1). Shuffle : big[1,1,1] cloud[1] data[1,1]. Reduce : big 3, cloud 1, data 2."},
+{id:"bd96",m:"bd",c:"MapReduce",t:"open",q:"Donnez 3 limites de Hadoop v1.",a:"JobTracker = point unique de défaillance ; scalabilité limitée (~4 000 nœuds) ; monopole MapReduce (pas de Spark) ; slots fixes Map/Reduce ; pas de multi-tenancy."},
+{id:"bd97",m:"bd",c:"YARN",t:"open",q:"Par quoi YARN remplace-t-il le JobTracker et pourquoi ?",a:"ResourceManager (ressources du cluster) + ApplicationMaster (suivi de chaque application). Idée clé : séparer la gestion des ressources du suivi des applications."},
+{id:"bd98",m:"bd",c:"YARN",t:"mcq",q:"Le TaskTracker est remplacé dans YARN par…",o:["le ResourceManager","le NodeManager et ses conteneurs","l'ApplicationMaster","le Scheduler"],a:1,e:"NodeManager : un par nœud, lance et surveille les conteneurs."},
+{id:"bd99",m:"bd",c:"YARN",t:"open",q:"Qu'est-ce qu'un conteneur YARN et en quoi diffère-t-il d'un slot v1 ?",a:"Une allocation de ressources (mémoire + vcores) sur un nœud. Générique (Map, Reduce, Spark…), contrairement aux slots fixes Map/Reduce de v1."},
+{id:"bd100",m:"bd",c:"YARN",t:"tf",q:"Il y a un ApplicationMaster par application.",a:true,e:"Et un seul ResourceManager actif par cluster."},
+{id:"bd101",m:"bd",c:"YARN",t:"tf",q:"Le Scheduler du ResourceManager relance les tâches échouées.",a:false,e:"Il alloue seulement les ressources ; c'est l'ApplicationMaster qui relance les tâches."},
+{id:"bd102",m:"bd",c:"YARN",t:"open",q:"Les 6 étapes du cycle de vie d'une application YARN ?",a:"1 Client → RM soumet ; 2 RM → NM : 1er conteneur, lance l'AM ; 3 AM → RM : s'enregistre, demande des conteneurs ; 4 RM → AM : le Scheduler alloue ; 5 AM → NM : lance les tâches ; 6 AM → RM : se désenregistre, conteneurs libérés."},
+{id:"bd103",m:"bd",c:"YARN",t:"mcq",q:"Quel scheduler donne une capacité garantie par organisation (défaut Apache) ?",o:["FIFO","Capacity","Fair"],a:1,e:"FIFO = ordre d'arrivée · Fair = partage équitable."},
+{id:"bd104",m:"bd",c:"YARN",t:"mcq",q:"Avec FIFO, quel est le problème ?",o:["trop de files","un gros job bloque les autres","il faut ZooKeeper","pas de localité"],a:1,e:"Premier arrivé, premier servi."},
+{id:"bd105",m:"bd",c:"YARN",t:"mcq",q:"L'ApplicationMaster tombe en panne. Qui le redémarre ?",o:["le NodeManager","le client","le ResourceManager","ZooKeeper"],a:2,e:"2 tentatives par défaut. Une tâche échouée → relancée par l'AM."},
+{id:"bd106",m:"bd",c:"YARN",t:"open",q:"Que se passe-t-il si un NodeManager tombe ?",a:"Plus de heartbeat → déclaré perdu après un délai (10 min par défaut) → ses conteneurs sont relancés sur d'autres nœuds."},
+{id:"bd107",m:"bd",c:"YARN",t:"mcq",q:"Haute disponibilité du ResourceManager :",o:["Active / Standby avec ZooKeeper","Secondary NameNode","3 réplicas","FIFO"],a:0,e:"Même principe que pour le NameNode."},
+{id:"bd108",m:"bd",c:"YARN",t:"mcq",q:"Ordre de localité, du meilleur au pire :",o:["off-switch > rack-local > node-local","node-local > rack-local > off-switch","rack-local > node-local > off-switch"],a:1,e:"Même nœud, puis même rack, puis un autre rack."},
+
+// ===== TEXT MINING — Chapter 1 =====
+{id:"tm1",m:"tm",c:"Chapter 1",t:"open",q:"What does text mining do?",a:"It transforms unstructured text into structured data to reveal patterns, trends and relationships."},
+{id:"tm2",m:"tm",c:"Chapter 1",t:"tf",q:"Humans are called 'subjective sensors' because their reports are always objective and structured.",a:false,e:"Human reports contain opinions, interpretation and ambiguity."},
+{id:"tm3",m:"tm",c:"Chapter 1",t:"open",q:"Give the 4 levels of NLP analysis, from the simplest to the deepest.",a:"Lexical → syntactic → semantic → pragmatic."},
+{id:"tm4",m:"tm",c:"Chapter 1",t:"mcq",q:"Which NLP level labels 'dog' as a noun and 'chasing' as a verb?",o:["Syntactic","Lexical","Semantic","Pragmatic"],a:1,e:"Lexical analysis = POS tagging."},
+{id:"tm5",m:"tm",c:"Chapter 1",t:"tf",q:"Pragmatic analysis is considered to be deep NLP.",a:true,e:"Asked in 2023-24. Semantic + pragmatic = deep NLP."},
+{id:"tm6",m:"tm",c:"Chapter 1",t:"mcq",q:"Which level understands the intention (speech act) of a sentence?",o:["Lexical","Syntactic","Semantic","Pragmatic"],a:3,e:"Pragmatic = intention in context."},
+{id:"tm7",m:"tm",c:"Chapter 1",t:"mcq",q:"What does POS stand for?",o:["Point Of Sale","Part Of Speech","Position Of Sentence","Parse Of Syntax"],a:1,e:"Part Of Speech = grammatical label."},
+{id:"tm8",m:"tm",c:"Chapter 1",t:"tf",q:"POS tagging is still an open challenge with very low accuracy.",a:false,e:"About 97%. The open challenges are speech acts and inference."},
+{id:"tm9",m:"tm",c:"Chapter 1",t:"mcq",q:"What is the main problem that makes NLP difficult?",o:["Slow computers","Ambiguity","Lack of data","Simple grammar"],a:1,e:"Ambiguity is the killer."},
+{id:"tm10",m:"tm",c:"Chapter 1",t:"mcq",q:"'A man saw a boy with a telescope' is an example of…",o:["Word-level ambiguity","Syntactic ambiguity","Anaphora","Presupposition"],a:1,e:"Who has the telescope? The structure has two readings."},
+{id:"tm11",m:"tm",c:"Chapter 1",t:"mcq",q:"'Yasmine told Lina that she passed' is an example of…",o:["Anaphora","Presupposition","Word-level ambiguity","Syntactic ambiguity"],a:0,e:"A pronoun (she) → anaphora."},
+{id:"tm12",m:"tm",c:"Chapter 1",t:"mcq",q:"'Karim quit his job' presupposes that…",o:["Karim is rich","Karim had a job before","Karim is happy","Nothing"],a:1,e:"Presupposition = something true before."},
+{id:"tm13",m:"tm",c:"Chapter 1",t:"mcq",q:"'She went to the bank' (money or river?) is an example of…",o:["Syntactic","Anaphora","Word-level","Presupposition"],a:2,e:"One word with two meanings."},
+{id:"tm14",m:"tm",c:"Chapter 1",t:"tf",q:"Shallow NLP is more robust and general than deep NLP, but understands less.",a:true,e:"The trade-off of NLP."},
+{id:"tm15",m:"tm",c:"Chapter 1",t:"mcq",q:"What is the most used text representation level?",o:["String of characters","Sequence of words","Speech acts","Syntactic structures"],a:1,e:"The workhorse: simple, robust, general."},
+{id:"tm16",m:"tm",c:"Chapter 1",t:"open",q:"What is the trade-off of deeper text representations?",a:"Better understanding, but more human effort and less robust."},
+{id:"tm17",m:"tm",c:"Chapter 1",t:"open",q:"Give the 5 things text mining can extract (the landscape).",a:"Language, content, observer, prediction, text + context (« Le Chat Observe Pour Comprendre »)."},
+{id:"tm18",m:"tm",c:"Chapter 1",t:"mcq",q:"Paradigmatically related words have…",o:["High context similarity","High co-occurrence"],a:0,e:"Asked in 2023-24. Co-occurrence = syntagmatic."},
+{id:"tm19",m:"tm",c:"Chapter 1",t:"tf",q:"Paradigmatically related words have high co-occurrence.",a:false,e:"Co-occurrence = syntagmatic, always."},
+{id:"tm20",m:"tm",c:"Chapter 1",t:"mcq",q:"cat / dog is a … relation.",o:["Paradigmatic","Syntagmatic"],a:0,e:"They can substitute each other."},
+{id:"tm21",m:"tm",c:"Chapter 1",t:"mcq",q:"car / drive is a … relation.",o:["Paradigmatic","Syntagmatic"],a:1,e:"They combine together."},
+{id:"tm22",m:"tm",c:"Chapter 1",t:"mcq",q:"Algeria / Morocco is a … relation.",o:["Paradigmatic","Syntagmatic"],a:0,e:"Two countries: substitutable."},
+{id:"tm23",m:"tm",c:"Chapter 1",t:"mcq",q:"eat / food is a … relation.",o:["Paradigmatic","Syntagmatic"],a:1,e:"They appear together."},
+{id:"tm24",m:"tm",c:"Chapter 1",t:"open",q:"Give 2 reasons to mine word associations.",a:"Improve NLP tasks, suggest query variations, build topic maps, compare positive vs negative opinions."},
+{id:"tm25",m:"tm",c:"Chapter 1",t:"open",q:"What is a pseudo-document for a word?",a:"A bag of words containing all the neighbours (context) of the word, used to compare contexts and find paradigmatic relations."},
+{id:"tm26",m:"tm",c:"Chapter 1",t:"open",q:"How does EOWC compute similarity, and what does the value mean?",a:"Dot product of the two normalised context vectors (x1y1 + … + xNyN) = probability that two random context words are identical."},
+{id:"tm27",m:"tm",c:"Chapter 1",t:"open",q:"Give the 2 problems of EOWC and their solutions.",a:"1. A frequent term dominates → sublinear TF transformation (log, BM25). 2. All terms have equal weight (« the » = « eats ») → IDF."},
+{id:"tm28",m:"tm",c:"Chapter 1",t:"tf",q:"With a binary TF, a word appearing 10 times gets the same weight as a word appearing once.",a:true,e:"Binary = 0 or 1 (present or absent)."},
+{id:"tm29",m:"tm",c:"Chapter 1",t:"mcq",q:"Which TF transformation is sublinear?",o:["Linear","Binary","Log","None"],a:2,e:"log(1 + c): each repetition counts less."},
+{id:"tm30",m:"tm",c:"Chapter 1",t:"mcq",q:"In BM25, when a word is repeated many times, its TF weight…",o:["Grows without limit","Saturates (reaches a ceiling)","Becomes 0","Becomes negative"],a:1,e:"Ceiling = k + 1; k controls height and speed of saturation."},
+{id:"tm31",m:"tm",c:"Chapter 1",t:"open",q:"Write the IDF formula and explain M and k.",a:"IDF(w) = log((M + 1) / k). M = total number of documents, k = number of documents containing w."},
+{id:"tm32",m:"tm",c:"Chapter 1",t:"mcq",q:"Which word has the higher IDF?",o:["the","is","telescope","a"],a:2,e:"IDF is the inverse of document frequency: rare word → high IDF."},
+{id:"tm33",m:"tm",c:"Chapter 1",t:"tf",q:"In TF-IDF, the word 'the' usually has a high score because it appears very often.",a:false,e:"High TF but IDF ≈ 0 → TF-IDF ≈ 0."},
+{id:"tm34",m:"tm",c:"Chapter 1",t:"open",q:"When is the TF-IDF of a word high?",a:"When the word is frequent in this document (TF) and rare in the other documents (IDF): a discriminative word."},
+{id:"tm35",m:"tm",c:"Chapter 1",t:"mcq",q:"TF looks at…",o:["All documents","Inside one document","The vocabulary only","The query only"],a:1,e:"TF = here (one document) · IDF = everywhere (all documents)."},
+// ===== TEXT MINING — Chapter 2 =====
+{id:"tm36",m:"tm",c:"Chapter 2",t:"open",q:"What does entropy H(X) measure?",a:"The uncertainty (randomness) of a variable: how unsure we are about the outcome."},
+{id:"tm37",m:"tm",c:"Chapter 2",t:"mcq",q:"Which coin has H = 1?",o:["A fair coin (50/50)","A completely biased coin (100/0)"],a:0,e:"50/50 = maximum uncertainty. 100/0 = certain → H = 0."},
+{id:"tm38",m:"tm",c:"Chapter 2",t:"tf",q:"A random variable X with P(X=1) = 1 achieves the minimum possible entropy.",a:true,e:"Asked in 2023-24. Certain outcome → H = 0."},
+{id:"tm39",m:"tm",c:"Chapter 2",t:"mcq",q:"Which word has the highest entropy?",o:["the","unicorn","meat"],a:2,e:"Its presence depends on the topic: hard to predict."},
+{id:"tm40",m:"tm",c:"Chapter 2",t:"tf",q:"Entropy measures how important a word is.",a:false,e:"Entropy measures uncertainty, not importance."},
+{id:"tm41",m:"tm",c:"Chapter 2",t:"open",q:"Write the binary entropy formula.",a:"H(X) = − P(X=1)·log₂P(X=1) − P(X=0)·log₂P(X=0), with 0·log 0 = 0."},
+{id:"tm42",m:"tm",c:"Chapter 2",t:"open",q:"What does H(X | Y) mean?",a:"The uncertainty about X knowing Y (what remains after observing Y)."},
+{id:"tm43",m:"tm",c:"Chapter 2",t:"tf",q:"Knowing Y can increase the uncertainty about X.",a:false,e:"H(X | Y) ≤ H(X): extra information never increases uncertainty."},
+{id:"tm44",m:"tm",c:"Chapter 2",t:"mcq",q:"If X and Y are independent, H(X | Y) equals…",o:["0","H(X)","H(Y)","1"],a:1,e:"Y tells nothing new about X."},
+{id:"tm45",m:"tm",c:"Chapter 2",t:"mcq",q:"If Y perfectly predicts X, H(X | Y) equals…",o:["0","H(X)","1","H(Y)"],a:0,e:"No uncertainty left."},
+{id:"tm46",m:"tm",c:"Chapter 2",t:"open",q:"What is the limitation of conditional entropy for mining syntagmatic relations?",a:"Values can be compared only for the same target word, because each word has a different baseline entropy → use mutual information."},
+{id:"tm47",m:"tm",c:"Chapter 2",t:"open",q:"Write the formula of mutual information with entropies.",a:"I(X ; Y) = H(X) − H(X | Y) = H(Y) − H(Y | X)."},
+{id:"tm48",m:"tm",c:"Chapter 2",t:"mcq",q:"If I(X ; Y) = 0, then X and Y are…",o:["Identical","Independent","Strongly related","Opposite"],a:1,e:"Independence test."},
+{id:"tm49",m:"tm",c:"Chapter 2",t:"tf",q:"Mutual information is symmetric: I(X ; Y) = I(Y ; X).",a:true,e:"Same information both ways."},
+{id:"tm50",m:"tm",c:"Chapter 2",t:"tf",q:"Mutual information can be negative.",a:false,e:"I(X ; Y) ≥ 0."},
+{id:"tm51",m:"tm",c:"Chapter 2",t:"mcq",q:"A high mutual information between two words means…",o:["A strong syntagmatic relation","A paradigmatic relation","They never appear","They are stop words"],a:0,e:"They co-occur beyond chance."},
+{id:"tm52",m:"tm",c:"Chapter 2",t:"mcq",q:"H(X) = 1 and H(X | Y) = 0.469. What is I(X ; Y)?",o:["0.469","1.469","0.531","0"],a:2,e:"1 − 0.469 = 0.531."},
+{id:"tm53",m:"tm",c:"Chapter 2",t:"mcq",q:"For conditional entropy, the best predictor has the … value; for mutual information, the … value.",o:["smallest / largest","largest / smallest","smallest / smallest","largest / largest"],a:0,e:"Smaller H(X|Y) = less uncertainty left; larger I = more uncertainty removed."},
+{id:"tm54",m:"tm",c:"Chapter 2",t:"mcq",q:"50 sentences, 'coffee' appears in 10 of them. P(X_coffee = 1) = ?",o:["0.1","0.2","0.5","10"],a:1,e:"count / N = 10 / 50 = 0.2."},
+{id:"tm55",m:"tm",c:"Chapter 2",t:"open",q:"Why do we use smoothing when estimating probabilities?",a:"To avoid zero counts: log(0) = −∞. We add small pseudo-counts (+0.5, +0.25, one pseudo-segment) so no probability is 0."},
+{id:"tm56",m:"tm",c:"Chapter 2",t:"tf",q:"I(eats ; the) is usually high because 'the' appears everywhere.",a:false,e:"'the' is everywhere so it tells nothing about 'eats': low MI."},
+{id:"tm57",m:"tm",c:"Chapter 2",t:"open",q:"What does MI measure in its KL-divergence form?",a:"The gap between the observed joint distribution of the two words and the distribution expected if they were independent."},
+{id:"tm58",m:"tm",c:"Chapter 1",t:"mcq",q:"Which measure discovers syntagmatic relations (e.g. drink / water)?",o:["Context similarity (EOWC)","Mutual information","IDF","POS tagging"],a:1,e:"Paradigmatic → context similarity · syntagmatic → mutual information."},
+{id:"tm59",m:"tm",c:"Chapter 1",t:"mcq",q:"In BM25, if k = 0, the TF weight becomes…",o:["Linear TF","Log TF","Binary TF","Always 0"],a:2,e:"(k+1)·c/(c+k) = c/c = 1 for any c > 0 → binary."},
+{id:"tm60",m:"tm",c:"Chapter 1",t:"mcq",q:"« Paris » and « London » share the contexts « I live in… », « flight to… ». Relation?",o:["Paradigmatic","Syntagmatic"],a:0,e:"Same contexts → they can substitute each other."},
+{id:"tm61",m:"tm",c:"Chapter 2",t:"tf",q:"Conditional entropy H(X | Y) can compare the syntagmatic strength of all word pairs in the corpus.",a:false,e:"Only candidates for the same target X (each X has its own H(X)). To compare all pairs → mutual information."},
+{id:"tm62",m:"tm",c:"Chapter 2",t:"mcq",q:"I(A ; B) = 0.6 and I(A ; C) = 0.1. Which word has the stronger syntagmatic relation with A?",o:["B","C","Both equal","Can't tell"],a:0,e:"For MI, larger = stronger (more uncertainty removed)."},
+{id:"tm63",m:"tm",c:"Chapter 1",t:"mcq",q:"« Yasmine told Lina that she passed the exam » is an example of…",o:["Syntactic ambiguity","Anaphora","Word-level ambiguity","Presupposition"],a:1,e:"« she » can refer to Yasmine or Lina."},
+// ===== TEXT MINING — Chapter 3 =====
+{id:"tm64",m:"tm",c:"Chapter 3",t:"open",q:"What are the two tasks of topic mining?",a:"1. Discover topics: identify k topics θ1 … θk that summarize the collection. 2. Estimate coverage: determine how much each document covers each topic (πij)."},
+{id:"tm65",m:"tm",c:"Chapter 3",t:"open",q:"Give the input and the output of topic mining.",a:"Input: collection C = {d1 … dN}, number of topics k (and vocabulary V). Output: topics {θ1 … θk} and coverage {πi1 … πik} for each document."},
+{id:"tm66",m:"tm",c:"Chapter 3",t:"tf",q:"In topic mining, a document can belong to only one topic.",a:false,e:"A document is a mixture of topics, with shares πij that sum to 1."},
+{id:"tm67",m:"tm",c:"Chapter 3",t:"mcq",q:"One-term baseline: « sports » 3 times, « travel » 1 time, « science » 4 times. π_science = ?",o:["0.4","0.5","4","0.375"],a:1,e:"4 / (3 + 1 + 4) = 4/8 = 0.5."},
+{id:"tm68",m:"tm",c:"Chapter 3",t:"mcq",q:"A doc about the Desert Foxes, Mahrez and AFCON never contains « sports ». The baseline gives π_sports = 0. Which limitation is this?",o:["Word-sense ambiguity","Incomplete vocabulary","Low expressive power","Overfitting"],a:1,e:"Related words (football, AFCON…) are not counted."},
+{id:"tm69",m:"tm",c:"Chapter 3",t:"open",q:"Give the 3 limitations of « term as topic ».",a:"Low expressive power (one word can't describe a complex theme), incomplete vocabulary (related words not counted), word-sense ambiguity (« star » = football or astronomy). Memo: L-I-A."},
+{id:"tm70",m:"tm",c:"Chapter 3",t:"mcq",q:"« star » belongs to football or astronomy depending on the context. Which limitation of the one-term topic is this?",o:["Low expressive power","Incomplete vocabulary","Word-sense ambiguity"],a:2,e:"Same word, several senses."},
+{id:"tm71",m:"tm",c:"Chapter 3",t:"mcq",q:"Sport topic: football 0.3, match 0.25, team 0.2, goal 0.15, star = ? (only words)",o:["0.05","0.1","0.15","0.9"],a:1,e:"Σ p(w | θ) = 1 → 1 − 0.9 = 0.1."},
+{id:"tm72",m:"tm",c:"Chapter 3",t:"mcq",q:"Document d1: Sport 0.6, Travel 0.3, Science = ?",o:["0.1","0.3","0.9","1"],a:0,e:"Σj πij = 1 → 1 − 0.9 = 0.1."},
+{id:"tm73",m:"tm",c:"Chapter 3",t:"mcq",q:"« In document d3, 45% of the content is about Travel. » This number is…",o:["p(w | θ)","π (coverage)"],a:1,e:"A topic in a document → π. A word in a topic → p(w | θ)."},
+{id:"tm74",m:"tm",c:"Chapter 3",t:"mcq",q:"« In the Science topic, the word telescope has a weight of 0.03. » This number is…",o:["p(w | θ)","π (coverage)"],a:0,e:"A word in a topic → p(telescope | Science) = 0.03."},
+{id:"tm75",m:"tm",c:"Chapter 3",t:"mcq",q:"Σ p(w | θ) = 1 is a sum over…",o:["All topics","All words of the vocabulary","All documents"],a:1,e:"The word probabilities of one topic sum to 1. Σ π = 1 is over topics."},
+{id:"tm76",m:"tm",c:"Chapter 3",t:"open",q:"Why is « topic = word distribution » better than « topic = one term »?",a:"Many weighted words describe a complex theme (expressive), related words count (complete vocabulary), and a word can belong to several topics with different weights (handles ambiguity)."},
+{id:"tm77",m:"tm",c:"Chapter 3",t:"open",q:"What is a generative model in topic mining?",a:"A probabilistic mechanism (with parameters Λ: p(w|θ) and π) that could have produced the observed text. We then reverse it to infer the parameters that explain the text best."},
+{id:"tm78",m:"tm",c:"Chapter 3",t:"open",q:"Write the parameter estimation formula and explain it.",a:"Λ* = arg max_Λ P(Data | Model, Λ): choose the parameters that make the observed words most probable (maximum likelihood)."},
+{id:"tm79",m:"tm",c:"Chapter 3",t:"open",q:"What is a statistical language model?",a:"A model that assigns probabilities to word sequences, e.g. P(« Today is Wednesday ») ≫ P(« Today Wednesday is »). It can also be seen as a mechanism to generate text."},
+{id:"tm80",m:"tm",c:"Chapter 3",t:"mcq",q:"Unigram: P(I) = 0.1, P(love) = 0.05, P(mining) = 0.02. P(« I love mining ») = ?",o:["0.17","0.0001","0.001","0.01"],a:1,e:"0.1 × 0.05 × 0.02 = 0.0001."},
+{id:"tm81",m:"tm",c:"Chapter 3",t:"tf",q:"With a unigram model, P(« I love mining ») is different from P(« mining love I »).",a:false,e:"Unigram ignores word order: same product."},
+{id:"tm82",m:"tm",c:"Chapter 3",t:"tf",q:"A topic represented as a word distribution has exactly the form of a unigram language model.",a:true,e:"A topic = p(w | θ) with Σ = 1 = a unigram LM."},
+{id:"tm83",m:"tm",c:"Chapter 3",t:"mcq",q:"200 words, « mining » appears 10 times. MLE p(mining) = ?",o:["0.5","0.05","10","0.02"],a:1,e:"count / total = 10/200 = 0.05."},
+{id:"tm84",m:"tm",c:"Chapter 3",t:"mcq",q:"MLE for a unigram model estimates p(w) as…",o:["1 / vocabulary size","count(w) / total words","log(count(w))","IDF(w)"],a:1,e:"Normalized frequencies maximize the unigram likelihood."},
+{id:"tm85",m:"tm",c:"Chapter 3",t:"mcq",q:"With k = 2, one topic mixes football words and politics words. What should you do?",o:["Increase k","Decrease k","Remove the vocabulary","Nothing"],a:0,e:"k too small → ideas merged."},
+{id:"tm86",m:"tm",c:"Chapter 3",t:"mcq",q:"With k = 50, football is spread over several fragmented topics. The problem is…",o:["k too small (merge)","k too large (split)","Stopwords","Ambiguity"],a:1,e:"Too many topics → split → decrease k."},
+{id:"tm87",m:"tm",c:"Chapter 3",t:"tf",q:"There is one universally correct number of topics k for each collection.",a:false,e:"No: judge by interpretability and task fit."},
+{id:"tm88",m:"tm",c:"Chapter 3",t:"open",q:"Why do we remove stopwords before topic modeling?",a:"They appear in almost every document and carry no topic signal; otherwise they get high probabilities in every topic and hide the real topic words."},
+{id:"tm89",m:"tm",c:"Chapter 3",t:"open",q:"Give 3 ways to improve topic signals before modeling.",a:"Stopword removal, normalizing variants (dance, dancing, dancer), keeping domain vocabulary, inspecting that top words are interpretable."},
+{id:"tm90",m:"tm",c:"Chapter 3",t:"open",q:"How do you evaluate a topic model?",a:"1. Choose k. 2. Inspect top words: coherent, distinct, human-readable themes. 3. Check usefulness for the analytic question."},
+{id:"tm91",m:"tm",c:"Chapter 3",t:"tf",q:"The EM algorithm can be trapped into a local optimal solution.",a:true,e:"Exam 2023-24: True. Fix: run it several times with different initializations."},
+{id:"tm92",m:"tm",c:"Chapter 3",t:"open",q:"Define likelihood.",a:"The probability of the observed data given the model, P(Data | Λ). It measures how well the model explains the text."},
+// ===== TEXT MINING — Chapter 4 =====
+{id:"tm93",m:"tm",c:"Chapter 4",t:"mcq",q:"« The phone has a 6.1-inch screen » is…",o:["An opinion","A fact"],a:1,e:"It can be verified (measured)."},
+{id:"tm94",m:"tm",c:"Chapter 4",t:"mcq",q:"« The screen is too small for me » is…",o:["An opinion","A fact"],a:0,e:"It depends on the holder (« for me »)."},
+{id:"tm95",m:"tm",c:"Chapter 4",t:"open",q:"Give the 5 elements of an opinion with the question each answers.",a:"Holder (whose opinion?), target (about what?), content (what exactly is said?), context (in which situation: time, place?), sentiment (how is it evaluated?)."},
+{id:"tm96",m:"tm",c:"Chapter 4",t:"open",q:"Explain the concepts « opinion holder », « opinion target », « opinion context ». (exam 2023-24)",a:"Holder: the person or entity expressing the opinion. Target: the entity or aspect the opinion is about. Context: the surrounding situation (time, place, discourse) needed to understand the opinion."},
+{id:"tm97",m:"tm",c:"Chapter 4",t:"mcq",q:"« Karim wrote on Facebook in 2026: Yassir's delivery is very slow. » What is the target?",o:["Karim","Facebook","Yassir's delivery","very slow"],a:2,e:"Target = what the opinion is about."},
+{id:"tm98",m:"tm",c:"Chapter 4",t:"mcq",q:"Same sentence: « Facebook post, 2026 » is the…",o:["Holder","Context","Content","Sentiment"],a:1,e:"Context = situation (time, place)."},
+{id:"tm99",m:"tm",c:"Chapter 4",t:"mcq",q:"« The minister said the new law is excellent », written by a journalist. Who is the holder?",o:["The journalist","The minister","The law","The newspaper"],a:1,e:"Reported opinion: the holder is the quoted person."},
+{id:"tm100",m:"tm",c:"Chapter 4",t:"mcq",q:"« The battery lasted only one hour » is a…",o:["Author opinion with an opinion word","Reported opinion","Inferred opinion","Fact with no sentiment at all"],a:2,e:"No opinion word, negative sentiment inferred from expectations: uncertain evidence."},
+{id:"tm101",m:"tm",c:"Chapter 4",t:"open",q:"« The food is delicious but the service is terrible. » Why is one document label a bad idea?",a:"Two opposite sentiments (food positive, service negative): one label hides the conflict. Use aspect-level analysis: one polarity per aspect."},
+{id:"tm102",m:"tm",c:"Chapter 4",t:"tf",q:"Sentiment classification can be treated as a text categorization problem.",a:true,e:"Exam 2023-24: True. It is a special case of text categorization."},
+{id:"tm103",m:"tm",c:"Chapter 4",t:"tf",q:"In polarity labels, « neutral » just means « unknown ».",a:false,e:"Neutral is a genuine third class."},
+{id:"tm104",m:"tm",c:"Chapter 4",t:"open",q:"Why can star ratings be a problem as sentiment labels?",a:"They are noisy labels: convenient but imperfect proxies. People use stars differently, so 4/5 is not always positive."},
+{id:"tm105",m:"tm",c:"Chapter 4",t:"tf",q:"An emotion label like « surprised » is always negative.",a:false,e:"Emotion ≠ polarity: surprised can be positive or negative."},
+{id:"tm106",m:"tm",c:"Chapter 4",t:"mcq",q:"« awsome produkt » (spelling mistakes). Which features are more robust?",o:["Word n-grams","Character n-grams"],a:1,e:"Character pieces (aw, som, ome) are shared with « awesome »."},
+{id:"tm107",m:"tm",c:"Chapter 4",t:"mcq",q:"What is the weakness of long word n-grams?",o:["They miss negation","They overfit","They are robust to spelling","They are too fast"],a:1,e:"Unigrams miss negation; long n-grams overfit."},
+{id:"tm108",m:"tm",c:"Chapter 4",t:"open",q:"« The camera is not good. » What goes wrong if we only count « good », and how do we fix it?",a:"The model predicts positive (wrong). Keep « not » (not a stopword) and create a negation feature: not_good = 1, good = 0."},
+{id:"tm109",m:"tm",c:"Chapter 4",t:"tf",q:"In sentiment analysis, « not » should be removed as a stopword.",a:false,e:"Keep it: negation changes the polarity."},
+{id:"tm110",m:"tm",c:"Chapter 4",t:"open",q:"Give the 5 steps of the supervised learning workflow.",a:"Collect (labelled data) → Split (train / validation / test) → Fit (on train only) → Tune (on validation) → Test (once, on held-out data)."},
+{id:"tm111",m:"tm",c:"Chapter 4",t:"open",q:"Why must we never tune the model on the test set?",a:"The test set must stay unseen. Tuning on it causes data leakage: the score is too optimistic and doesn't generalize. Tune on validation."},
+{id:"tm112",m:"tm",c:"Chapter 4",t:"mcq",q:"x = [1, 2], w = [1.5, −1.0], b = 0. z = ?",o:["0.5","−0.5","3.5","−2"],a:1,e:"1.5×1 + (−1.0)×2 + 0 = −0.5."},
+{id:"tm113",m:"tm",c:"Chapter 4",t:"mcq",q:"z = −0.5, threshold τ = 0.5. Predicted label?",o:["Positive","Negative"],a:1,e:"z < 0 → p < 0.5 (≈ 0.38) → negative."},
+{id:"tm114",m:"tm",c:"Chapter 4",t:"mcq",q:"z = +3. Then p = σ(z) is…",o:["Smaller than 0.5","Exactly 0.5","Bigger than 0.5","Exactly 1"],a:2,e:"z > 0 → p > 0.5 (≈ 0.95). Never exactly 1."},
+{id:"tm115",m:"tm",c:"Chapter 4",t:"mcq",q:"σ(0) = ?",o:["0","0.5","1","Undefined"],a:1,e:"Zero score = neutral midpoint."},
+{id:"tm116",m:"tm",c:"Chapter 4",t:"open",q:"Why use the sigmoid instead of z directly as a probability?",a:"z can be any real number, but a probability must be in (0, 1). The sigmoid maps the whole real line into (0, 1) and is monotone."},
+{id:"tm117",m:"tm",c:"Chapter 4",t:"mcq",q:"« Great camera, great screen, awful battery », features [great, awful, not_good]. x = ?",o:["[1, 1, 0]","[2, 1, 0]","[2, 1, 1]","[1, 2, 0]"],a:1,e:"great × 2, awful × 1, not_good × 0."},
+{id:"tm118",m:"tm",c:"Chapter 4",t:"mcq",q:"A feature with a negative weight w…",o:["Pushes the score toward positive","Pushes the score toward negative","Has no effect","Is removed"],a:1,e:"w < 0 lowers z."},
+{id:"tm119",m:"tm",c:"Chapter 4",t:"tf",q:"During inference, the weights w and b are updated with gradient descent.",a:false,e:"Inference: weights frozen. Gradient descent only during training."},
+{id:"tm120",m:"tm",c:"Chapter 4",t:"mcq",q:"Which loss is used to train logistic regression?",o:["Mean absolute error","Cross-entropy","Entropy H(X)","BM25"],a:1,e:"Training: p = σ(wᵀx + b) → cross-entropy loss → gradient descent."},
+{id:"tm121",m:"tm",c:"Chapter 4",t:"open",q:"Give the 5 steps of the logistic regression pipeline, from text to label.",a:"Text → features (vector x) → score z = wᵀx + b → probability p = σ(z) → label (positive if p ≥ τ)."},
+{id:"tm122",m:"tm",c:"Chapter 4",t:"tf",q:"Logistic regression is used to solve only classification problems.",a:false,e:"Exam 2023-24 answer key: False."},
+// ===== TEXT MINING — Chapter 5 =====
+{id:"tm123",m:"tm",c:"Chapter 5",t:"open",q:"What is clustering? Give some applications in text mining. (exam 2023-24)",a:"An unsupervised technique that groups similar unlabeled documents together to discover patterns. Applications: document organization/classification, topic modeling, sentiment analysis, recommendation systems, text summarization."},
+{id:"tm124",m:"tm",c:"Chapter 5",t:"open",q:"Main difference between clustering and classification?",a:"Classification is supervised: labels are known and we predict the label of new text. Clustering is unsupervised: no labels, we discover groups that a human then interprets."},
+{id:"tm125",m:"tm",c:"Chapter 5",t:"open",q:"What are the two conditions for a good cluster?",a:"Within-group similarity (members resemble each other) and between-group separation (they resemble outsiders less)."},
+{id:"tm126",m:"tm",c:"Chapter 5",t:"tf",q:"A cluster found by the algorithm is always a true topic.",a:false,e:"Only a pattern in the chosen features; a human must interpret it."},
+{id:"tm127",m:"tm",c:"Chapter 5",t:"mcq",q:"Clustering is…",o:["Supervised","Unsupervised","Reinforcement learning","A sentiment lexicon"],a:1,e:"No labels are given."},
+{id:"tm128",m:"tm",c:"Chapter 5",t:"mcq",q:"x = [1, 0, 2], y = [0, 3, 0]. cos(x, y) = ?",o:["0","1","0.5","3"],a:0,e:"x · y = 0 → cos = 0 (no shared terms)."},
+{id:"tm129",m:"tm",c:"Chapter 5",t:"mcq",q:"x = [1, 1], y = [1, 1]. cos(x, y) = ?",o:["2","0.5","1","√2"],a:2,e:"2 / (√2 × √2) = 2/2 = 1."},
+{id:"tm130",m:"tm",c:"Chapter 5",t:"mcq",q:"x = [2, 1, 0], y = [1, 2, 0]. cos(x, y) = ?",o:["0.4","0.8","1","4"],a:1,e:"x·y = 4, ‖x‖‖y‖ = √5·√5 = 5 → 0.8."},
+{id:"tm131",m:"tm",c:"Chapter 5",t:"mcq",q:"x = [2, 0], y = [1, 0]. cos(x, y) = ?",o:["0.5","1","2","0"],a:1,e:"Same direction → 1. Cosine ignores length."},
+{id:"tm132",m:"tm",c:"Chapter 5",t:"open",q:"Why is cosine often preferred over Euclidean distance for texts?",a:"Cosine compares direction and ignores length: a long and a short document on the same topic have a large Euclidean distance but cosine ≈ 1."},
+{id:"tm133",m:"tm",c:"Chapter 5",t:"mcq",q:"Which metric is typically used for k-means centroids?",o:["Cosine","Euclidean","BM25","Entropy"],a:1,e:"Euclidean (direction + length)."},
+{id:"tm134",m:"tm",c:"Chapter 5",t:"mcq",q:"Which method does NOT need K fixed in advance?",o:["k-means","HAC"],a:1,e:"HAC builds the full dendrogram; we cut it later."},
+{id:"tm135",m:"tm",c:"Chapter 5",t:"open",q:"Give the 5 steps of HAC (bottom-up).",a:"1. Each document is a cluster. 2. Find the closest pair (linkage rule). 3. Merge them. 4. Update distances. 5. Stop at one cluster (record merge heights)."},
+{id:"tm136",m:"tm",c:"Chapter 5",t:"mcq",q:"HAC with N documents performs how many merges?",o:["N","N − 1","N / 2","K"],a:1,e:"N − 1 merges, no undo."},
+{id:"tm137",m:"tm",c:"Chapter 5",t:"mcq",q:"In a dendrogram, cutting lower gives…",o:["Fewer, bigger clusters","More, smaller (finer) clusters"],a:1,e:"Lower cut = finer, higher cut = coarser."},
+{id:"tm138",m:"tm",c:"Chapter 5",t:"mcq",q:"Single linkage measures the distance between two clusters by their…",o:["Farthest pair","Closest pair","Average of all pairs","Centroids"],a:1,e:"Single = nearest neighbours."},
+{id:"tm139",m:"tm",c:"Chapter 5",t:"mcq",q:"Complete linkage uses the…",o:["Closest pair","Farthest pair","Average pair","Random pair"],a:1,e:"Complete = furthest neighbours."},
+{id:"tm140",m:"tm",c:"Chapter 5",t:"mcq",q:"Average linkage…",o:["Uses only the closest pair","Averages all cross-cluster pairs","Uses only the farthest pair"],a:1,e:"A compromise between single and complete."},
+{id:"tm141",m:"tm",c:"Chapter 5",t:"open",q:"Give the steps of k-means.",a:"1. Initialize K centroids once (random docs or k-means++). 2. Assignment: each doc to the nearest centroid. 3. Update: each centroid = mean of its members. 4. Repeat 2–3 until convergence."},
+{id:"tm142",m:"tm",c:"Chapter 5",t:"mcq",q:"B = (2, 1), centroid A = (1, 1). Squared distance d²(B, A) = ?",o:["1","2","4","0"],a:0,e:"(2−1)² + (1−1)² = 1 + 0 = 1."},
+{id:"tm143",m:"tm",c:"Chapter 5",t:"mcq",q:"C = (4, 4), centroid A = (1, 1). d²(C, A) = ?",o:["6","9","18","0"],a:2,e:"(4−1)² + (4−1)² = 9 + 9 = 18 (add, don't subtract)."},
+{id:"tm144",m:"tm",c:"Chapter 5",t:"mcq",q:"Cluster {A (1, 1), B (2, 1)}. New centroid μ = ?",o:["(3, 2)","(1.5, 1)","(1, 1.5)","(2, 1)"],a:1,e:"Mean of each coordinate: ((1+2)/2, (1+1)/2)."},
+{id:"tm145",m:"tm",c:"Chapter 5",t:"mcq",q:"Cluster {C (4, 4), D (5, 5)}. New centroid μ = ?",o:["(4.5, 4.5)","(9, 9)","(4, 5)","(5, 5)"],a:0,e:"((4+5)/2, (4+5)/2)."},
+{id:"tm146",m:"tm",c:"Chapter 5",t:"tf",q:"In k-means, K changes at every iteration.",a:false,e:"K is fixed; the centroids move."},
+{id:"tm147",m:"tm",c:"Chapter 5",t:"tf",q:"k-means should re-initialize the centroids at every loop.",a:false,e:"Initialize once, then alternate assignment and update."},
+{id:"tm148",m:"tm",c:"Chapter 5",t:"tf",q:"If k-means converges, the clusters are correct topics.",a:false,e:"Convergence ≠ accuracy: no labels to check."},
+{id:"tm149",m:"tm",c:"Chapter 5",t:"open",q:"Give 3 stopping criteria for k-means.",a:"No document changes cluster; centroids move less than a tolerance; a maximum number of iterations is reached."},
+{id:"tm150",m:"tm",c:"Chapter 5",t:"mcq",q:"What does k-means++ do?",o:["Chooses K automatically","Spreads the initial seeds by distance","Removes stopwords","Builds a dendrogram"],a:1,e:"Reduces bad starts."},// ===== TECH WEB =====
+{id:"web1",m:"web",c:"CSS layout",t:"open",q:"Différence entre display: inline et display: inline-block ?",a:"Les deux se placent côte à côte, mais avec inline width/height ne s'appliquent pas ; avec inline-block on peut donner une largeur et une hauteur."},
+{id:"web2",m:"web",c:"CSS layout",t:"mcq",q:"Quel élément est block par défaut ?",o:["<span>","<a>","<div>","<b>"],a:2,e:"div, p, h1 sont block ; span, a, b sont inline."},
+{id:"web3",m:"web",c:"CSS layout",t:"mcq",q:"Avec display: inline, width: 200px…",o:["s'applique","ne s'applique pas","double la largeur"],a:1,e:"Inline : la taille suit le contenu."},
+{id:"web4",m:"web",c:"CSS layout",t:"mcq",q:"Quelle propriété fait revenir à la ligne après un float ?",o:["clear","display","wrap","position"],a:0,e:"clear: left | right | both."},
+{id:"web5",m:"web",c:"Position",t:"mcq",q:"#deux { position: relative; top: 20px; left: 20px; } La boîte va…",o:["en haut à gauche de l'écran","20px vers le bas et 20px vers la droite de sa place normale","au centre","20px vers le haut"],a:1,e:"top/left = distance depuis ce bord : top pousse vers le bas, left vers la droite."},
+{id:"web6",m:"web",c:"Position",t:"tf",q:"Avec position: relative, les autres éléments prennent la place laissée par l'élément décalé.",a:false,e:"Sa place reste réservée (le trou reste)."},
+{id:"web7",m:"web",c:"Position",t:"open",q:"Différence entre position: relative et position: absolute ?",a:"Relative : reste dans le flux (place réservée), décalé par rapport à lui-même. Absolute : retiré du flux (aucun espace), positionné par rapport au 1er ancêtre positionné, sinon le document."},
+{id:"web8",m:"web",c:"Position",t:"mcq",q:"Par rapport à quoi est positionné un élément en position: absolute ? (examen)",o:["Lui-même","La fenêtre","Le 1er ancêtre positionné, sinon le document / body","Le dernier enfant"],a:2,e:"Question posée en 2023, 2024 et 2025."},
+{id:"web9",m:"web",c:"Position",t:"mcq",q:"Un bouton WhatsApp qui reste en bas à droite même au scroll :",o:["relative","absolute","fixed","static"],a:2,e:"fixed = par rapport à la fenêtre : position: fixed; bottom: 20px; right: 20px;"},
+{id:"web10",m:"web",c:"Position",t:"open",q:"Différence entre fixed et sticky ?",a:"fixed : toujours fixé par rapport à la fenêtre, retiré du flux. sticky : hybride relative / fixed — se comporte en relative jusqu'à un seuil (ex. top: 0), puis devient fixed."},
+{id:"web11",m:"web",c:"Position",t:"tf",q:"Avec position: static, top et left n'ont aucun effet.",a:true,e:"static = comportement normal, top/right/bottom/left/z-index ne s'appliquent pas."},
+{id:"web12",m:"web",c:"Flexbox",t:"open",q:"Les 2 éléments et les 2 axes de Flexbox ?",a:"Flex container (parent, display: flex) et flex items (fils). Axe principal (main, défini par flex-direction) et axe secondaire (cross, perpendiculaire)."},
+{id:"web13",m:"web",c:"Flexbox",t:"open",q:"Centrer un élément horizontalement et verticalement avec flex ?",a:"display: flex; justify-content: center; align-items: center;"},
+{id:"web14",m:"web",c:"Flexbox",t:"mcq",q:"Logo à gauche, menu au milieu, bouton à droite, espace réparti entre eux :",o:["center","space-around","space-between","flex-end"],a:2,e:"space-between : collés aux bords, espace entre eux."},
+{id:"web15",m:"web",c:"Flexbox",t:"mcq",q:"flex-direction: column; justify-content: center → les items sont centrés…",o:["horizontalement","verticalement"],a:1,e:"column rend l'axe principal vertical ; justify-content agit toujours sur l'axe principal."},
+{id:"web16",m:"web",c:"Flexbox",t:"mcq",q:"justify-content aligne sur…",o:["l'axe principal","l'axe secondaire"],a:0,e:"align-items = axe secondaire."},
+{id:"web17",m:"web",c:"Flexbox",t:"mcq",q:"flex-grow 1 et 2, 300px d'espace libre. L'item 2 reçoit…",o:["100px","150px","200px","300px"],a:2,e:"3 parts → 100px par part → 200px."},
+{id:"web18",m:"web",c:"Flexbox",t:"mcq",q:"flex-grow 1, 1, 2 avec 400px libres :",o:["100 / 100 / 200","133 / 133 / 133","200 / 200 / 400"],a:0,e:"4 parts de 100px."},
+{id:"web19",m:"web",c:"Flexbox",t:"open",q:"Que veut dire flex: 2 1 350px ?",a:"flex-grow: 2, flex-shrink: 1, flex-basis: 350px (ordre G-S-B)."},
+{id:"web20",m:"web",c:"Flexbox",t:"tf",q:"align-content fonctionne même s'il n'y a qu'une seule ligne.",a:false,e:"Seulement avec plusieurs lignes (flex-wrap: wrap)."},
+{id:"web21",m:"web",c:"Flexbox",t:"mcq",q:"Quelle propriété aligne UN seul item autrement que les autres ?",o:["align-items","align-self","justify-content","order"],a:1,e:"align-self écrase align-items pour cet item."},
+{id:"web22",m:"web",c:"Flexbox",t:"mcq",q:"Changer l'ordre d'affichage sans toucher au HTML :",o:["order","flex-flow","z-index","flex-basis"],a:0,e:"order: <entier>."},
+{id:"web23",m:"web",c:"Flexbox",t:"open",q:"Ligne de panier « Livraison ........ 1200 DA » (h3 + span) : CSS de la ligne ? (examen 2025)",a:"display: flex; flex-direction: row; justify-content: space-between; align-items: center;"},
+{id:"web24",m:"web",c:"Flexbox",t:"open",q:"Panier en colonne avec le bouton COMMANDER aligné à droite ? (examen 2025)",a:".valid-cart { display: flex; flex-direction: column; } button { align-self: flex-end; }"},
+{id:"web25",m:"web",c:"Flexbox",t:"open",q:"Citez 2 inconvénients de la mise en page classique résolus par flexbox.",a:"Éléments souvent sortis du flux, impossible de faire des colonnes de même hauteur, centrage vertical difficile, gestion laborieuse des tailles fluides."},
+{id:"web26",m:"web",c:"Grid",t:"open",q:"Différence principale entre Flexbox et Grid ?",a:"Flexbox = 1 dimension (ligne ou colonne), pour les composants. Grid = 2 dimensions (lignes et colonnes), pour la mise en page de la page."},
+{id:"web27",m:"web",c:"Grid",t:"mcq",q:"grid-template-columns: 100px 100px 100px 100px → combien de grid lines verticales ?",o:["3","4","5","1"],a:2,e:"N colonnes → N + 1 lignes."},
+{id:"web28",m:"web",c:"Grid",t:"mcq",q:"grid-template-columns: 1fr 2fr 1fr sur 800px :",o:["200 / 400 / 200","800 / 1600 / 800","266 / 266 / 266"],a:0,e:"4 parts de 200px."},
+{id:"web29",m:"web",c:"Grid",t:"mcq",q:"Header sur toute la largeur d'une grille de 4 colonnes :",o:["grid-column: 1 / 4","grid-column: 1 / 5","grid-column: 0 / 4","grid-column: 4"],a:1,e:"Du trait 1 au trait 5 (ou 1 / span 4, ou 1 / -1)."},
+{id:"web30",m:"web",c:"Grid",t:"mcq",q:"Un item sur les colonnes 2 et 3 :",o:["2 / 3","2 / 4","3 / 4","1 / 3"],a:1,e:"Fin = dernière colonne + 1. Ou 2 / span 2."},
+{id:"web31",m:"web",c:"Grid",t:"mcq",q:"Dans grid-template-areas, un point « . » signifie…",o:["une erreur","une cellule vide","la fin de ligne","toute la ligne"],a:1,e:"Case vide."},
+{id:"web32",m:"web",c:"Grid",t:"tf",q:"Un petit-enfant du grid container est aussi un grid item.",a:false,e:"Seuls les enfants directs sont des grid items."},
+{id:"web33",m:"web",c:"Grid",t:"mcq",q:"Une seule case de la grille s'appelle…",o:["grid track","grid cell","grid area","grid line"],a:1,e:"Track = colonne/ligne entière · area = rectangle de cases."},
+{id:"web34",m:"web",c:"Grid",t:"mcq",q:"place-items est le raccourci de…",o:["align-items / justify-items","row-gap / column-gap","grid-row / grid-column"],a:0,e:"place-items: align / justify."},
+{id:"web35",m:"web",c:"Examen",t:"mcq",q:"Quel langage décrit la présentation d'une page web ?",o:["HTML","CSS","SQL","PHP"],a:1,e:"Question posée en 2023 et 2025."},
+{id:"web36",m:"web",c:"Examen",t:"mcq",q:"Quel(s) langage(s) permet(tent) de gérer le responsive ?",o:["HTML seul","CSS, JavaScript","SQL","PHP seul"],a:1,e:"Examens 2024 et 2025."},
+{id:"web37",m:"web",c:"Examen",t:"open",q:"Citez les 4 fonctions de transform CSS. (examen 2023)",a:"rotate, scale, skew, translate."},
+{id:"web38",m:"web",c:"React",t:"open",q:"Quand est exécuté useEffect selon ses dépendances ? (examen 2023)",a:"Sans tableau : après chaque render. [] : après le 1er render seulement. [dep1, dep2] : après le 1er render et à chaque modification d'une dépendance."},
+{id:"web39",m:"web",c:"React",t:"open",q:"Rôle de useState ? (examen 2024)",a:"Représente l'état d'un composant ; retourne l'état et une fonction pour le modifier ; la modification passe par cette fonction et relance le render."},
+{id:"web40",m:"web",c:"React",t:"tf",q:"useEffect(() => f(), [data]) avec data = un objet s'exécute seulement quand data change vraiment.",a:false,e:"Examens 2024/2025 : un objet n'est pas primitif, la comparaison donne toujours false → exécuté à chaque render."},
+{id:"web41",m:"web",c:"React",t:"mcq",q:"useEffect(() => { setData(...) }, [data]) provoque…",o:["rien","une boucle infinie","une erreur de syntaxe","un seul render"],a:1,e:"setData change data → l'effet se relance → etc."},
+{id:"web42",m:"web",c:"React",t:"mcq",q:"Exécuter l'effet seulement quand la clé name de data change :",o:["[data]","[]","[data.name]","[name, data]"],a:2,e:"useEffect(() => f(), [data.name]) — name est primitif."},
+{id:"web43",m:"web",c:"React",t:"open",q:"Quand est exécutée la fonction clean-up de useEffect ?",a:"Avant chaque nouvelle exécution de l'effet (si les dépendances ont changé) et lors du démontage (unmount) du composant."},
+{id:"web44",m:"web",c:"React",t:"open",q:"Donnez un cas d'utilisation de useRef.",a:"Accéder à un élément du DOM, stocker une valeur mutable qui ne déclenche pas de re-render, garder une valeur précédente."},
+{id:"web45",m:"web",c:"React",t:"mcq",q:"Hook idéal quand il y a une logique complexe pour gérer l'état ? (examen 2025)",o:["useState","useReducer","useRef","useMemo"],a:1,e:"useReducer."},
+{id:"web46",m:"web",c:"React",t:"mcq",q:"Hook pour créer un état global partagé :",o:["useContext","useRef","useEffect","useMemo"],a:0,e:"Examen 2023 : useContext permet de créer un état global."}
+];
+
+const MODS=[{k:"all",n:"Tout"},{k:"bd",n:"Big Data"},{k:"tm",n:"Text Mining"},{k:"web",n:"Tech Web"}];
+const MN={bd:"Big Data",tm:"Text Mining",web:"Tech Web"};
+const KEY="quizM2-v1";
+let S={mod:"all",h:{}};// h[id] = {s: vues, ok: réussites, last: timestamp, w: dernière réponse fausse}
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.h)S=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cur=null,prev=null,answered=false;
+
+const pool=()=>Q.filter(q=>S.mod==="all"||q.m===S.mod);
+
+function pick(){
+  const P=pool().filter(q=>q.id!==prev||pool().length===1);
+  const unseen=P.filter(q=>!S.h[q.id]);
+  const wrong=P.filter(q=>S.h[q.id]&&S.h[q.id].w);
+  if(unseen.length&&(Math.random()<0.75||!wrong.length))return unseen[Math.floor(Math.random()*unseen.length)];
+  if(wrong.length)return wrong.sort((a,b)=>S.h[a.id].last-S.h[b.id].last)[0];
+  return null;
+}
+
+function render(){
+  $("mods").innerHTML=MODS.map(m=>`<button data-k="${m.k}" aria-pressed="${S.mod===m.k}">${m.n}</button>`).join('');
+  const P=pool(),seen=P.filter(q=>S.h[q.id]).length,mast=P.filter(q=>S.h[q.id]&&!S.h[q.id].w).length,todo=P.filter(q=>S.h[q.id]&&S.h[q.id].w).length;
+  $("stats").innerHTML=`<span><b>${P.length}</b> questions</span><span><b>${P.length-seen}</b> jamais vues</span><span><b>${mast}</b> acquises</span><span><b>${todo}</b> à revoir</span>`;
+  $("bar").style.width=(P.length?Math.round(mast/P.length*100):0)+"%";
+  $("info").textContent=`${Q.length} questions au total`;
+}
+
+function show(){
+  answered=false;cur=pick();render();
+  const c=$("card");
+  if(!cur){
+    c.innerHTML=`<div class="done"><h2>Tout est acquis 🎉</h2><p>Tu as réussi toutes les questions de ce module. Choisis un autre module, ou remets celui-ci à zéro pour tout refaire.</p></div>`;return;
+  }
+  const h=S.h[cur.id],isNew=!h;
+  const tags=`<span class="tag">${MN[cur.m]} · ${esc(cur.c)}</span>${isNew?'<span class="tag new">nouvelle</span>':'<span class="tag">à revoir</span>'}`;
+  let body="";
+  if(cur.t==="mcq")body=`<div class="opts">${cur.o.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
+  else if(cur.t==="tf")body=`<div class="opts">${(cur.m==="tm"?["True","False"]:["Vrai","Faux"]).map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;
+  else body=`<p style="color:var(--soft);font-size:15px;margin:0">Réponds dans ta tête ou sur papier, puis regarde la réponse.</p><div class="row"><button class="btn" id="reveal">Voir la réponse</button></div>`;
+  c.innerHTML=`${tags}<p class="q">${esc(cur.q)}</p>${body}<div class="ans" id="ans"></div><div class="row" id="next" hidden><button class="btn" id="nx">Question suivante →</button></div>`;
+}
+
+function record(ok){
+  const h=S.h[cur.id]||{s:0,ok:0};
+  h.s++;if(ok)h.ok++;h.w=!ok;h.last=Date.now();S.h[cur.id]=h;save();prev=cur.id;
+}
+
+function answer(i){
+  if(answered)return;answered=true;
+  const good=cur.t==="mcq"?cur.a:(cur.a?0:1),ok=i===good;
+  document.querySelectorAll(".opts button").forEach((b,j)=>{b.disabled=true;if(j===good)b.classList.add("good");else if(j===i)b.classList.add("bad")});
+  record(ok);
+  const a=$("ans");a.className="ans on";
+  a.innerHTML=`<div class="v" style="color:${ok?"#1f9d55":"var(--red)"}">${ok?"Juste ✓":"Raté ✗"}</div>${cur.e?esc(cur.e):""}`;
+  $("next").hidden=false;render();$("nx").focus();
+}
+
+function reveal(){
+  const a=$("ans");a.className="ans on";
+  a.innerHTML=`<div class="v" style="color:var(--blue)">Réponse</div>${esc(cur.a)}<div class="row"><button class="btn ok" id="iknew">Je savais ✓</button><button class="btn ko" id="inot">Je ne savais pas ✗</button></div>`;
+  $("reveal").parentElement.remove();
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.k){S.mod=b.dataset.k;save();prev=null;show();return}
+  if(b.dataset.i!==undefined&&b.closest(".opts")){answer(+b.dataset.i);return}
+  if(b.id==="reveal"){reveal();return}
+  if(b.id==="iknew"||b.id==="inot"){if(answered)return;answered=true;record(b.id==="iknew");b.parentElement.remove();$("next").hidden=false;render();$("nx").focus();return}
+  if(b.id==="nx"){show();window.scrollTo({top:0,behavior:"smooth"});return}
+  if(b.id==="reset"){const ids=new Set(pool().map(q=>q.id));for(const k in S.h)if(ids.has(k))delete S.h[k];save();show();return}
+});
+
+show();
+}
+</script>
+</body>
+</html>
